@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StrideX Admin — Product Manager</title>
+
+<style>
+  :root{
+    --bg: #ffffff; --bg-soft: #f5f5f7; --bg-soft-2: #fafafa;
+    --ink: #1d1d1f; --ink-soft: #6e6e73; --line: rgba(0,0,0,0.08);
+    --blue: #007AFF; --blue-dark: #0062cc; --red:#ff3b30; --green:#34c759;
+    --radius-lg: 24px; --radius-md: 16px; --radius-sm: 12px;
+    --shadow-soft: 0 8px 30px rgba(0,0,0,0.06); --shadow-med: 0 20px 60px rgba(0,0,0,0.10);
+    --ease: cubic-bezier(.22,1,.36,1);
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; font-family:-apple-system,"SF Pro Display","SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+    color:var(--ink); background:var(--bg-soft); -webkit-font-smoothing:antialiased;
+  }
+  button{ font-family:inherit; cursor:pointer; }
+  input, select{ font-family:inherit; }
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:12px 22px; border-radius:999px; font-size:14px; font-weight:600; border:none;
+    transition: all .25s var(--ease); white-space:nowrap;
+  }
+  .btn-primary{ background:var(--blue); color:#fff; }
+  .btn-primary:hover{ background:var(--blue-dark); transform:translateY(-1px); }
+  .btn-ghost{ background:rgba(0,0,0,.05); color:var(--ink); }
+  .btn-ghost:hover{ background:rgba(0,0,0,.09); }
+  .btn-danger{ background:rgba(255,59,48,.1); color:var(--red); }
+  .btn-danger:hover{ background:rgba(255,59,48,.18); }
+  .btn-sm{ padding:8px 14px; font-size:12.5px; }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; }
+
+  /* ---------- Login gate ---------- */
+  #loginGate{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .login-card{
+    background:#fff; border-radius:var(--radius-lg); box-shadow:var(--shadow-med);
+    padding:40px 36px; width:100%; max-width:380px;
+  }
+  .login-logo{ display:flex; align-items:center; gap:9px; font-weight:700; font-size:19px; margin-bottom:6px; }
+  .login-logo .mark{
+    width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,var(--blue),#34a1ff);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .login-sub{ color:var(--ink-soft); font-size:13.5px; margin-bottom:26px; }
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-bottom:6px; }
+  .field input{
+    width:100%; padding:12px 16px; border-radius:12px; border:1px solid var(--line); font-size:14.5px;
+    outline:none; background:var(--bg-soft-2); transition:all .2s;
+  }
+  .field input:focus{ border-color:var(--blue); box-shadow:0 0 0 4px rgba(0,122,255,.12); background:#fff; }
+  .login-error{ font-size:12.5px; color:var(--red); margin:-4px 0 12px; display:none; }
+  .login-error.show{ display:block; }
+  .login-submit{ width:100%; margin-top:6px; }
+
+  /* ---------- Dashboard ---------- */
+  #dashboard{ display:none; }
+  #dashboard.show{ display:block; }
+  header.admin-header{
+    background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:100;
+  }
+  .admin-header-inner{
+    max-width:1200px; margin:0 auto; padding:16px 28px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .admin-logo{ display:flex; align-items:center; gap:10px; font-weight:700; font-size:17px; }
+  .admin-logo .mark{
+    width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg,var(--blue),#34a1ff);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .admin-logo .tag{ font-size:11px; font-weight:600; color:var(--ink-soft); background:var(--bg-soft); padding:3px 9px; border-radius:999px; margin-left:2px; }
+  .who-box{ display:flex; align-items:center; gap:12px; }
+  .who-box .em{ font-size:13px; color:var(--ink-soft); }
+
+  main.admin-main{ max-width:1200px; margin:0 auto; padding:32px 28px 80px; }
+  .toolbar{ display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px; flex-wrap:wrap; }
+  .toolbar h1{ font-size:24px; font-weight:700; letter-spacing:-0.02em; margin:0; }
+  .toolbar p{ margin:4px 0 0; color:var(--ink-soft); font-size:13.5px; }
+
+  .table-card{ background:#fff; border-radius:var(--radius-md); box-shadow:var(--shadow-soft); overflow:hidden; }
+  table{ width:100%; border-collapse:collapse; }
+  th{ text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); padding:14px 18px; border-bottom:1px solid var(--line); background:var(--bg-soft-2); }
+  td{ padding:12px 18px; border-bottom:1px solid var(--line); font-size:13.5px; vertical-align:middle; }
+  tr:last-child td{ border-bottom:none; }
+  .p-thumb{ width:44px; height:44px; border-radius:10px; object-fit:cover; background:var(--bg-soft); }
+  .p-name-cell{ display:flex; align-items:center; gap:12px; }
+  .p-name-cell .nm{ font-weight:600; }
+  .p-name-cell .br{ font-size:11.5px; color:var(--ink-soft); }
+  td input, td select{
+    width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--line); font-size:13px;
+    background:var(--bg-soft-2); outline:none;
+  }
+  td input:focus, td select:focus{ border-color:var(--blue); background:#fff; }
+  .row-actions{ display:flex; gap:6px; }
+  .empty-row td{ text-align:center; color:var(--ink-soft); padding:40px 18px; }
+
+  .add-card{
+    background:#fff; border-radius:var(--radius-md); box-shadow:var(--shadow-soft); padding:22px 24px; margin-bottom:24px;
+  }
+  .add-card h3{ margin:0 0 16px; font-size:15px; font-weight:700; }
+  .add-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; margin-bottom:14px; }
+  @media (max-width:900px){ .add-grid{ grid-template-columns: repeat(2, 1fr); } }
+  .add-grid .field{ margin-bottom:0; }
+  .toast-box{
+    position:fixed; bottom:26px; left:50%; transform:translate(-50%,20px); z-index:3000;
+    background:var(--ink); color:#fff; padding:13px 22px; border-radius:999px; font-size:13.5px; font-weight:600;
+    opacity:0; pointer-events:none; transition:all .4s var(--ease);
+  }
+  .toast-box.show{ opacity:1; transform:translate(-50%,0); }
+  .stat-pills{ display:flex; gap:10px; margin-bottom:22px; flex-wrap:wrap; }
+  .stat-pill{ background:#fff; border-radius:14px; padding:14px 18px; box-shadow:var(--shadow-soft); min-width:120px; }
+  .stat-pill .n{ font-size:20px; font-weight:800; }
+  .stat-pill .l{ font-size:11.5px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em; }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN GATE ================= -->
+<div id="loginGate">
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 16l4-6 3 4 3-8 6 10" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      StrideX Admin
+    </div>
+    <div class="login-sub">Sign in with an authorized admin account to manage products.</div>
+    <form onsubmit="return handleAdminLogin(event)">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="adminEmail" required placeholder="admin@yourdomain.com">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="adminPassword" required placeholder="••••••••">
+      </div>
+      <div class="login-error" id="adminLoginError"></div>
+      <button type="submit" class="btn btn-primary login-submit" id="adminLoginBtn">Sign In</button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<div id="dashboard">
+  <header class="admin-header">
+    <div class="admin-header-inner">
+      <div class="admin-logo">
+        <span class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 16l4-6 3 4 3-8 6 10" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        StrideX <span class="tag">ADMIN</span>
+      </div>
+      <div class="who-box">
+        <span class="em" id="adminWhoEmail"></span>
+        <button class="btn btn-ghost btn-sm" onclick="handleAdminLogout()">Log Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="toolbar">
+      <div>
+        <h1>Product Catalog</h1>
+        <p>Edits here update StrideX.com in real time via Firebase Realtime Database.</p>
+      </div>
+    </div>
+
+    <div class="stat-pills">
+      <div class="stat-pill"><div class="n" id="statCount">0</div><div class="l">Products</div></div>
+      <div class="stat-pill"><div class="n" id="statAvgPrice">$0</div><div class="l">Avg. Price</div></div>
+      <div class="stat-pill"><div class="n" id="statOnSale">0</div><div class="l">On Sale</div></div>
+    </div>
+
+    <div class="add-card">
+      <h3>Add New Product</h3>
+      <div class="add-grid">
+        <div class="field"><label>Name</label><input id="newName" placeholder="Air Max Pulse"></div>
+        <div class="field"><label>Brand</label><input id="newBrand" placeholder="Nike"></div>
+        <div class="field"><label>Price ($)</label><input id="newPrice" type="number" step="0.01" placeholder="149"></div>
+        <div class="field"><label>Old Price ($, optional)</label><input id="newOld" type="number" step="0.01" placeholder="0"></div>
+        <div class="field">
+          <label>Category</label>
+          <select id="newCat">
+            <option value="men">Men</option><option value="women">Women</option>
+            <option value="running">Running</option><option value="basketball">Basketball</option>
+          </select>
+        </div>
+        <div class="field"><label>Rating (1–5)</label><input id="newRating" type="number" min="1" max="5" value="5"></div>
+        <div class="field"><label>Reviews Count</label><input id="newReviews" type="number" value="0"></div>
+        <div class="field"><label>Image URL</label><input id="newImg" placeholder="https://images.unsplash.com/..."></div>
+      </div>
+      <button class="btn btn-primary" onclick="addProduct()">Add Product</button>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:26%;">Product</th>
+            <th>Price</th>
+            <th>Old Price</th>
+            <th>Category</th>
+            <th>Rating</th>
+            <th>Reviews</th>
+            <th style="width:110px;"></th>
+          </tr>
+        </thead>
+        <tbody id="productsBody">
+          <tr class="empty-row"><td colspan="7">Loading products…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<div class="toast-box" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-analytics.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
+} from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+import {
+  getDatabase, ref, onValue, set, update, remove
+} from "https://www.gstatic.com/firebasejs/12.15.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDtKPIx7a_ldyCuWHw_CwPCPa4XMU2WeuU",
+  authDomain: "lavender20-9a9e7.firebaseapp.com",
+  databaseURL: "https://lavender20-9a9e7-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "lavender20-9a9e7",
+  storageBucket: "lavender20-9a9e7.firebasestorage.app",
+  messagingSenderId: "338864324924",
+  appId: "1:338864324924:web:50e849203284d187395e39",
+  measurementId: "G-KWMDB5FDMW"
+};
+
+const app = initializeApp(firebaseConfig);
+try { getAnalytics(app); } catch(e) {}
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+/* ---------------------------------------------------------------
+   IMPORTANT: client-side allow-list is a UX convenience only.
+   Real protection must come from Firebase Realtime Database rules
+   that check request.auth.token.email against this same list (or,
+   better, a custom claim). See the setup notes shared with this file.
+   --------------------------------------------------------------- */
+const ADMIN_EMAILS = [
+  "admin@stridex.com"
+];
+
+let productsCache = {};
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+window.showToast = showToast;
+
+/* ---------------- AUTH ---------------- */
+window.handleAdminLogin = function(e){
+  e.preventDefault();
+  const errEl = document.getElementById('adminLoginError');
+  errEl.classList.remove('show');
+  const email = document.getElementById('adminEmail').value.trim();
+  const password = document.getElementById('adminPassword').value;
+  const btn = document.getElementById('adminLoginBtn');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+
+  signInWithEmailAndPassword(auth, email, password)
+    .catch((err) => {
+      errEl.textContent = 'Incorrect email or password.';
+      errEl.classList.add('show');
+    })
+    .finally(() => { btn.disabled = false; btn.textContent = 'Sign In'; });
+
+  return false;
+};
+
+window.handleAdminLogout = function(){
+  signOut(auth);
+};
+
+onAuthStateChanged(auth, (user) => {
+  const gate = document.getElementById('loginGate');
+  const dash = document.getElementById('dashboard');
+
+  if(user && ADMIN_EMAILS.includes(user.email)){
+    gate.style.display = 'none';
+    dash.classList.add('show');
+    document.getElementById('adminWhoEmail').textContent = user.email;
+  } else if(user){
+    // Logged in but not an authorized admin
+    document.getElementById('adminLoginError').textContent = 'This account is not authorized for admin access.';
+    document.getElementById('adminLoginError').classList.add('show');
+    signOut(auth);
+    gate.style.display = 'flex';
+    dash.classList.remove('show');
+  } else {
+    gate.style.display = 'flex';
+    dash.classList.remove('show');
+  }
+});
+
+/* ---------------- PRODUCTS: live sync ---------------- */
+const productsRef = ref(db, 'products');
+onValue(productsRef, (snap) => {
+  productsCache = snap.val() || {};
+  renderTable();
+});
+
+function renderTable(){
+  const body = document.getElementById('productsBody');
+  const list = Object.values(productsCache).filter(Boolean).sort((a,b) => a.id - b.id);
+
+  document.getElementById('statCount').textContent = list.length;
+  const avg = list.length ? (list.reduce((s,p) => s + Number(p.price||0), 0) / list.length) : 0;
+  document.getElementById('statAvgPrice').textContent = '$' + avg.toFixed(0);
+  document.getElementById('statOnSale').textContent = list.filter(p => Number(p.old) > 0).length;
+
+  if(list.length === 0){
+    body.innerHTML = `<tr class="empty-row"><td colspan="7">No products yet — add your first one above.</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = list.map(p => `
+    <tr data-id="${p.id}">
+      <td>
+        <div class="p-name-cell">
+          <img class="p-thumb" src="${p.img || ''}" alt="">
+          <div>
+            <input value="${escapeAttr(p.name)}" data-field="name" style="font-weight:600; border:none; background:transparent; padding:2px 0;">
+            <input value="${escapeAttr(p.brand)}" data-field="brand" style="font-size:11.5px; color:var(--ink-soft); border:none; background:transparent; padding:2px 0;">
+          </div>
+        </div>
+      </td>
+      <td><input type="number" step="0.01" value="${p.price}" data-field="price"></td>
+      <td><input type="number" step="0.01" value="${p.old || 0}" data-field="old"></td>
+      <td>
+        <select data-field="cat">
+          <option value="men" ${p.cat==='men'?'selected':''}>Men</option>
+          <option value="women" ${p.cat==='women'?'selected':''}>Women</option>
+          <option value="running" ${p.cat==='running'?'selected':''}>Running</option>
+          <option value="basketball" ${p.cat==='basketball'?'selected':''}>Basketball</option>
+        </select>
+      </td>
+      <td><input type="number" min="1" max="5" value="${p.rating||5}" data-field="rating"></td>
+      <td><input type="number" value="${p.reviews||0}" data-field="reviews"></td>
+      <td>
+        <div class="row-actions">
+          <button class="btn btn-primary btn-sm" onclick="saveProduct(${p.id})">Save</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">Del</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function escapeAttr(str){
+  return String(str ?? '').replace(/"/g, '&quot;');
+}
+
+window.saveProduct = function(id){
+  const row = document.querySelector(`tr[data-id="${id}"]`);
+  if(!row) return;
+  const existing = productsCache[id] || {};
+  const updated = {
+    ...existing,
+    id: Number(id),
+    name: row.querySelector('[data-field="name"]').value.trim(),
+    brand: row.querySelector('[data-field="brand"]').value.trim(),
+    price: Number(row.querySelector('[data-field="price"]').value) || 0,
+    old: Number(row.querySelector('[data-field="old"]').value) || 0,
+    cat: row.querySelector('[data-field="cat"]').value,
+    rating: Number(row.querySelector('[data-field="rating"]').value) || 5,
+    reviews: Number(row.querySelector('[data-field="reviews"]').value) || 0,
+  };
+  update(ref(db, 'products/' + id), updated)
+    .then(() => showToast('Product updated — live on the site'))
+    .catch(() => showToast('Update failed. Check your connection.'));
+};
+
+window.deleteProduct = function(id){
+  if(!confirm('Delete this product? This cannot be undone.')) return;
+  remove(ref(db, 'products/' + id))
+    .then(() => showToast('Product deleted'))
+    .catch(() => showToast('Delete failed.'));
+};
+
+window.addProduct = function(){
+  const name = document.getElementById('newName').value.trim();
+  const brand = document.getElementById('newBrand').value.trim();
+  const price = Number(document.getElementById('newPrice').value);
+  const old = Number(document.getElementById('newOld').value) || 0;
+  const cat = document.getElementById('newCat').value;
+  const rating = Number(document.getElementById('newRating').value) || 5;
+  const reviews = Number(document.getElementById('newReviews').value) || 0;
+  const img = document.getElementById('newImg').value.trim();
+
+  if(!name || !brand || !price){
+    showToast('Name, brand and price are required.');
+    return;
+  }
+
+  const existingIds = Object.values(productsCache).filter(Boolean).map(p => p.id);
+  const newId = existingIds.length ? Math.max(...existingIds) + 1 : 1;
+  const discount = old > 0 ? Math.round((1 - price/old) * 100) : 0;
+
+  set(ref(db, 'products/' + newId), { id:newId, name, brand, price, old, cat, rating, reviews, img, discount })
+    .then(() => {
+      showToast('Product added — live on the site');
+      ['newName','newBrand','newPrice','newOld','newImg'].forEach(id => document.getElementById(id).value = '');
+    })
+    .catch(() => showToast('Add failed. Check your connection.'));
+};
+</script>
+</body>
+</html>
